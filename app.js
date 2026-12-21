@@ -12,6 +12,9 @@ const countNode = document.getElementById("cart-count");
 const itemsNode = document.getElementById("cart-items");
 const totalNode = document.getElementById("cart-total");
 const orderLink = document.getElementById("email-order");
+const checkoutDialog = document.getElementById("checkout-dialog");
+const checkoutSummary = document.getElementById("checkout-summary");
+const checkoutButton = document.getElementById("preview-checkout");
 function renderCart() {
   const entries = [...cart.entries()];
   const count = entries.reduce((sum, [, qty]) => sum + qty, 0);
@@ -29,6 +32,8 @@ function renderCart() {
   const lines = entries.map(([key, qty]) => `${products[key].title} — qty ${qty} — $${(products[key].price * qty).toFixed(2)}`);
   const body = `Hello SecuMarket,\n\nI would like to request the following order:\n${lines.join("\n")}\n\nProposed total: $${total.toFixed(2)}\n\nPlease confirm product availability, final price, delivery details and lawful payment options before I make any payment.\n\nName:\nCountry for legal/payment eligibility (if required):\n`;
   orderLink.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("SecuMarket order request")}&body=${encodeURIComponent(body)}`;
+  checkoutButton.disabled = entries.length === 0;
+  checkoutButton.classList.toggle("disabled", entries.length === 0);
   orderLink.setAttribute("aria-disabled", entries.length ? "false" : "true");
   orderLink.classList.toggle("disabled", !entries.length);
 }
@@ -63,6 +68,15 @@ document.getElementById("cart-open").addEventListener("click", () => {
   document.getElementById("cart").scrollIntoView({ behavior: "smooth" });
 });
 document.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+checkoutButton.addEventListener("click", () => {
+  const entries = [...cart.entries()];
+  if (!entries.length) return;
+  const total = entries.reduce((sum, [key, qty]) => sum + products[key].price * qty, 0);
+  checkoutSummary.innerHTML = entries.map(([key, qty]) => `<div class="checkout-line"><span>${products[key].title} × ${qty}</span><b>${(products[key].price * qty).toFixed(2)}</b></div>`).join("") + `<div class="checkout-line checkout-total"><span>Proposed total</span><b>${total.toFixed(2)}</b></div>`;
+  checkoutDialog.showModal();
+});
+document.querySelectorAll(".checkout-close").forEach((button) => button.addEventListener("click", () => checkoutDialog.close()));
+checkoutDialog.addEventListener("click", (event) => { if (event.target === checkoutDialog) checkoutDialog.close(); });
 document.querySelector(".dialog-ok").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 document.getElementById("year").textContent = new Date().getFullYear();
